@@ -7,6 +7,7 @@ import NewTabIcon from "svgs/icons/new-tab.svg";
 import Loader from "components/Loader";
 import ScrollTop from "components/ScrollTop";
 
+import { toGatewayUrl } from "utils/imageGuard";
 import { getAllowedAttachmentUrl } from "utils/urlValidation";
 
 import Header from "./Header";
@@ -18,7 +19,7 @@ const AttachmentDisplay: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const url = searchParams.get("url");
-  const safeUrl = url ? getAllowedAttachmentUrl(url) : null;
+  const safeUrl = url ? toGatewayUrl(getAllowedAttachmentUrl(url)) : null;
 
   return (
     <div

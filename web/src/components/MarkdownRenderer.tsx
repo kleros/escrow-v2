@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -8,6 +8,7 @@ import { isExternalLink } from "utils/linkUtils";
 import { isValidUrl } from "utils/urlValidation";
 
 import ExternalLinkWarning from "components/ExternalLinkWarning";
+import MarkdownImage from "components/MarkdownImage";
 import "styles/markdownRendererStyles.css";
 import { cn } from "src/utils";
 
@@ -38,6 +39,22 @@ const MarkdownRenderer: React.FC<IMarkdownRenderer> = ({ content, className }) =
     setIsWarningOpen(false);
     setPendingUrl("");
   }, []);
+
+  const components = useMemo<Components>(
+    () => ({
+      a: ({ href, children, ...props }) => {
+        return (
+          <a href={href} {...props}>
+            {children}
+          </a>
+        );
+      },
+      img: ({ src, alt, title }) => (
+        <MarkdownImage src={src} alt={alt} title={title} onOpenExternal={handleExternalLink} />
+      ),
+    }),
+    [handleExternalLink]
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -146,6 +163,10 @@ const MarkdownRenderer: React.FC<IMarkdownRenderer> = ({ content, className }) =
                   "time",
                   "address",
                 ],
+                protocols: {
+                  ...(defaultSchema?.protocols ?? {}),
+                  src: [...(defaultSchema?.protocols?.src ?? []), "ipfs"],
+                },
                 attributes: {
                   ...(defaultSchema?.attributes ?? {}),
                   a: ["href", "title", "target", "rel"],
@@ -159,15 +180,7 @@ const MarkdownRenderer: React.FC<IMarkdownRenderer> = ({ content, className }) =
               },
             ],
           ]}
-          components={{
-            a: ({ href, children, ...props }) => {
-              return (
-                <a href={href} {...props}>
-                  {children}
-                </a>
-              );
-            },
-          }}
+          components={components}
         >
           {content}
         </ReactMarkdown>
