@@ -12,9 +12,9 @@ vi.mock("consts/index", () => ({ IPFS_GATEWAY: "https://cdn.kleros.link" }));
 let container: HTMLDivElement;
 let root: Root;
 
-const render = async (value: string | null | undefined) => {
+const render = async (value: string | null | undefined, label?: string) => {
   await act(async () => {
-    root.render(<UnverifiedLink value={value} />);
+    root.render(<UnverifiedLink value={value} label={label} />);
   });
 };
 
@@ -57,6 +57,11 @@ describe("UnverifiedLink", () => {
     await render(value);
     expect(container.querySelector("a, button, [href]")).toBeNull();
     expect(container.textContent).toBe(`Link could not be verified: ${value}`);
+  });
+
+  it("names the document when a label is given", async () => {
+    await render("/ipfs/not-a-cid", "Attached file");
+    expect(container.textContent).toBe("Attached file (link could not be verified: /ipfs/not-a-cid)");
   });
 
   it.each(["", "   ", null, undefined])("renders nothing for %j", async (value) => {

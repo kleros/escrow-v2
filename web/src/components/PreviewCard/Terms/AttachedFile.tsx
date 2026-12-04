@@ -27,7 +27,7 @@ const AttachedFile: React.FC<IAttachedFile> = ({ extraDescriptionUri }) => {
     return (
       <span className="flex items-center gap-fluid-5-6">
         <AttachmentIcon className="w-4 shrink-0 fill-klerosUIComponentsPrimaryBlue" />
-        <UnverifiedLink value={extraDescriptionUri} />
+        <UnverifiedLink value={extraDescriptionUri} label="Attached file" />
       </span>
     );
   }

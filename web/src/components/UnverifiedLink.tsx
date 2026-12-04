@@ -27,9 +27,11 @@ const toExternalHttpsUrl = (value: string): string | null => {
 
 interface IUnverifiedLink {
   value?: string | null;
+  /** Names the document in the text shown when the link cannot be verified. */
+  label?: string;
 }
 
-const UnverifiedLink: React.FC<IUnverifiedLink> = ({ value }) => {
+const UnverifiedLink: React.FC<IUnverifiedLink> = ({ value, label }) => {
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const trimmed = value?.trim();
   if (!trimmed) return null;
@@ -38,8 +40,9 @@ const UnverifiedLink: React.FC<IUnverifiedLink> = ({ value }) => {
   if (!externalUrl) {
     return (
       <span className="text-sm text-klerosUIComponentsSecondaryText">
-        Link could not be verified:{" "}
+        {label ? `${label} (link could not be verified: ` : "Link could not be verified: "}
         <span className="font-mono break-all select-text text-klerosUIComponentsPrimaryText">{trimmed}</span>
+        {label ? ")" : null}
       </span>
     );
   }
