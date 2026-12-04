@@ -15,6 +15,8 @@ vi.mock("wagmi", () => ({
   useChainId: () => 1,
   useEnsName: () => ({ data: ensName.value }),
 }));
+// consts/chains imports build-generated files, so the test supplies the one function it needs.
+vi.mock("consts/chains", () => ({ getChain: () => ({ name: "Ethereum" }) }));
 vi.mock("react-identicons", () => ({ default: () => <span data-testid="identicon" /> }));
 vi.mock("utils/imageGuard", () => ({ loadCheckedImage: vi.fn() }));
 
