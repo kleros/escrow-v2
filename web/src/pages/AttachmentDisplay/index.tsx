@@ -6,7 +6,9 @@ import NewTabIcon from "svgs/icons/new-tab.svg";
 
 import Loader from "components/Loader";
 import ScrollTop from "components/ScrollTop";
+import UnverifiedLink from "components/UnverifiedLink";
 
+import { toGatewayUrl } from "utils/imageGuard";
 import { getAllowedAttachmentUrl } from "utils/urlValidation";
 
 import Header from "./Header";
@@ -18,7 +20,7 @@ const AttachmentDisplay: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const url = searchParams.get("url");
-  const safeUrl = url ? getAllowedAttachmentUrl(url) : null;
+  const safeUrl = url ? toGatewayUrl(getAllowedAttachmentUrl(url)) : null;
 
   return (
     <div
@@ -60,15 +62,7 @@ const AttachmentDisplay: React.FC = () => {
       {url && !safeUrl ? (
         <div className="flex flex-col gap-2 w-full">
           <p className="text-klerosUIComponentsSecondaryText text-base">This link cannot be previewed here.</p>
-          <div
-            className={clsx(
-              "bg-klerosUIComponentsLightBackground border rounded-sm border-klerosUIComponentsStroke",
-              "text-sm font-mono text-klerosUIComponentsPrimaryText break-all",
-              "w-full py-2 px-3"
-            )}
-          >
-            {url}
-          </div>
+          <UnverifiedLink value={url} />
         </div>
       ) : null}
 

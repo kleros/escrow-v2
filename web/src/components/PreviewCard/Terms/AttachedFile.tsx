@@ -1,8 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Tooltip } from "@kleros/ui-components-library";
 import AttachmentIcon from "svgs/icons/attachment.svg";
-import { isContentAddressed, toHttpUrl } from "utils/ipfs";
+import { toGatewayUrl } from "utils/imageGuard";
+import { toHttpUrl } from "utils/ipfs";
+import { getAllowedAttachmentUrl } from "utils/urlValidation";
+
+import UnverifiedLink from "components/UnverifiedLink";
 
 interface IAttachedFile {
   extraDescriptionUri: string;
@@ -20,18 +23,12 @@ const AttachedFile: React.FC<IAttachedFile> = ({ extraDescriptionUri }) => {
 
   if (!url) return null;
 
-  //A rejected attachment still indicates that a file was attached,
-  //but renders as a disabled, non-clickable link with an explanation.
-  if (!isContentAddressed(extraDescriptionUri)) {
+  if (!toGatewayUrl(getAllowedAttachmentUrl(url))) {
     return (
-      <Tooltip
-        wrapperProps={{ className: "w-fit" }}
-        text={`This attachment link was flagged as unsafe and has been disabled: "${url}"`}
-      >
-        <span className="flex gap-fluid-5-6 cursor-not-allowed opacity-50 text-klerosUIComponentsPrimaryBlue">
-          {attachmentContent}
-        </span>
-      </Tooltip>
+      <span className="flex items-center gap-fluid-5-6">
+        <AttachmentIcon className="w-4 shrink-0 fill-klerosUIComponentsPrimaryBlue" />
+        <UnverifiedLink value={extraDescriptionUri} label="Attached file" />
+      </span>
     );
   }
 
