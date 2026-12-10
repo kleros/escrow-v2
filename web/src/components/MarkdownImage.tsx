@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 import { useCheckedImage } from "hooks/useCheckedImage";
 import { toGatewayUrl } from "utils/imageGuard";
+import { getSafeNavigationUrl } from "utils/urlValidation";
 
 const noticeStyle = "text-sm text-klerosUIComponentsSecondaryText";
 
@@ -14,15 +15,7 @@ interface IMarkdownImage {
   onOpenExternal: (url: string) => void;
 }
 
-const externalHost = (src: string | undefined): string | null => {
-  if (!src) return null;
-  try {
-    const url = new URL(src);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.host : null;
-  } catch {
-    return null;
-  }
-};
+const externalHost = (src: string | undefined): string | null => getSafeNavigationUrl(src)?.host ?? null;
 
 // The original src reaches an <img> only after loadCheckedImage has size-checked it.
 const MarkdownImage: React.FC<IMarkdownImage> = ({ src, alt, title, width, height, onOpenExternal }) => {
@@ -36,7 +29,7 @@ const MarkdownImage: React.FC<IMarkdownImage> = ({ src, alt, title, width, heigh
     const shownSrc = image.src;
     content = (
       <img
-        className="max-w-full"
+        className="max-w-full max-h-[600px] object-contain"
         src={shownSrc}
         alt={alt}
         title={title}
