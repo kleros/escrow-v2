@@ -238,3 +238,30 @@ describe("MarkdownRenderer images that are not safe to open", () => {
     }
   });
 });
+
+describe("MarkdownRenderer image source normalised by the navigation check", () => {
+  const src = "https://ipfs.attacker.io\\n.kleros.io/x.png";
+
+  it("checks and opens the same URL that the label names", async () => {
+    mockedLoad.mockResolvedValue(null);
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    await render(`<img src="${src}" alt="x">`);
+    const button = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.startsWith("Image from")
+    );
+    const host = button?.textContent?.replace("Image from ", "") ?? "";
+    expect(host).not.toBe("");
+    expect(mockedLoad).toHaveBeenCalledTimes(1);
+    expect(new URL(mockedLoad.mock.calls[0][0] as string).host).toBe(host);
+    await act(async () => {
+      button?.click();
+    });
+    const continueButton = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Continue");
+    await act(async () => {
+      continueButton?.click();
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(new URL(open.mock.calls[0][0] as string).host).toBe(host);
+    open.mockRestore();
+  });
+});

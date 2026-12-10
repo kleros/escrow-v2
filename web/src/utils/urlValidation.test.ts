@@ -73,3 +73,19 @@ describe("isContentAddressed", () => {
     expect(isContentAddressed(`ipfs://b${"a".repeat(200)}`)).toBe(false);
   });
 });
+
+describe("getAllowedAttachmentUrl on long input", () => {
+  it("does not stall on a value made of nested entities", () => {
+    const value = `https://cdn.kleros.link/ipfs/${CID}/&` + "#38;".repeat(20_000);
+    const started = performance.now();
+    expect(getAllowedAttachmentUrl(value)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("allows 2048 characters and refuses more", () => {
+    const prefix = `https://cdn.kleros.link/ipfs/${CID}/`;
+    const atCap = prefix + "a".repeat(2048 - prefix.length);
+    expect(getAllowedAttachmentUrl(atCap)).toBe(atCap);
+    expect(getAllowedAttachmentUrl(atCap + "a")).toBeUndefined();
+  });
+});

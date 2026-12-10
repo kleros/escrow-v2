@@ -73,4 +73,13 @@ describe("AttachedFile", () => {
       if (original) Object.defineProperty(URL, "canParse", original);
     }
   });
+
+  it("does not throw on a value with a lone surrogate and links the validated URL", async () => {
+    await render(`ipfs://${CID}/\ud800`);
+    const href = container.querySelector("a")?.getAttribute("href") ?? "";
+    expect(href.startsWith("/attachment/?url=")).toBe(true);
+    expect(decodeURIComponent(href.slice("/attachment/?url=".length))).toBe(
+      new URL(`https://cdn.kleros.link/ipfs/${CID}/\ud800`).href
+    );
+  });
 });
