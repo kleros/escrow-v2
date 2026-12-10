@@ -23,8 +23,7 @@ const AttachedFile: React.FC<IAttachedFile> = ({ extraDescriptionUri }) => {
 
   if (!url) return null;
 
-  const allowedUrl = getAllowedAttachmentUrl(url);
-  if (!allowedUrl || !toGatewayUrl(allowedUrl)) {
+  if (!toGatewayUrl(getAllowedAttachmentUrl(url))) {
     return (
       <span className="flex items-center gap-fluid-5-6">
         <AttachmentIcon className="w-4 shrink-0 fill-klerosUIComponentsPrimaryBlue" />
@@ -34,7 +33,7 @@ const AttachedFile: React.FC<IAttachedFile> = ({ extraDescriptionUri }) => {
   }
 
   return (
-    <Link className="flex gap-fluid-5-6" to={`/attachment/?url=${encodeURIComponent(allowedUrl)}`}>
+    <Link className="flex gap-fluid-5-6" to={`/attachment/?${new URLSearchParams({ url })}`}>
       {attachmentContent}
     </Link>
   );
