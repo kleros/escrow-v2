@@ -271,14 +271,15 @@ interface JpegImage {
   width: number;
   height: number;
   end: number;
-  mpf: { at: number; end: number }[];
+  mpf: { at: number; end: number } | null;
 }
 
 function readJpegAt(b: Uint8Array, start: number): JpegImage | null {
   if (b[start] !== 0xff || b[start + 1] !== 0xd8) return null;
-  const image: JpegImage = { width: 0, height: 0, end: 0, mpf: [] };
+  const image: JpegImage = { width: 0, height: 0, end: 0, mpf: null };
   let frames = 0;
   let scans = 0;
+  let extraMpf = false;
   image.end = walkJpeg(
     b,
     (m, i) => {
@@ -288,20 +289,23 @@ function readJpegAt(b: Uint8Array, start: number): JpegImage | null {
       }
       if (m === 0xda) scans++;
       if (m === 0xe2 && isTag(b, i + 4, "MPF\0")) {
-        image.mpf.push({ at: i + 4, end: Math.min(i + 2 + ((b[i + 2] << 8) | b[i + 3]), b.length) });
+        if (image.mpf) {
+          extraMpf = true;
+          return false;
+        }
+        image.mpf = { at: i + 4, end: Math.min(i + 2 + ((b[i + 2] << 8) | b[i + 3]), b.length) };
       }
       return frames <= 1 && scans <= MAX_JPEG_SCANS;
     },
     start
   );
-  return image.end !== MALFORMED_JPEG && frames === 1 && scans <= MAX_JPEG_SCANS ? image : null;
+  return !extraMpf && image.end !== MALFORMED_JPEG && frames === 1 && scans <= MAX_JPEG_SCANS ? image : null;
 }
 
-function readMpfStarts(b: Uint8Array, segments: JpegImage["mpf"]): number[] | null {
-  if (segments.length === 0) return [];
-  if (segments.length > 1) return null;
-  const base = segments[0].at + 4;
-  const limit = segments[0].end;
+function readMpfStarts(b: Uint8Array, segment: JpegImage["mpf"]): number[] | null {
+  if (!segment) return [];
+  const base = segment.at + 4;
+  const limit = segment.end;
   const little = b[base] === 0x49 && b[base + 1] === 0x49;
   if (!little && !(b[base] === 0x4d && b[base + 1] === 0x4d)) return null;
   const r16 = (i: number) => (little ? u16le(b, i) : (b[i] << 8) | b[i + 1]);
