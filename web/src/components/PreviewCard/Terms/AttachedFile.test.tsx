@@ -15,11 +15,11 @@ const CID = "QmT78zSuBmuS4z925WZfrqQ1qHaJ56DQaTfyMUF7F8ff5o";
 let container: HTMLDivElement;
 let root: Root;
 
-const render = async (extraDescriptionUri: string) => {
+const render = async (extraDescriptionUri: unknown) => {
   await act(async () => {
     root.render(
       <MemoryRouter>
-        <AttachedFile extraDescriptionUri={extraDescriptionUri} />
+        <AttachedFile extraDescriptionUri={extraDescriptionUri as string} />
       </MemoryRouter>
     );
   });
@@ -46,4 +46,31 @@ describe("AttachedFile", () => {
       expect(container.textContent).not.toContain("could not be verified");
     }
   );
+
+  it.each([1, true, {}, [], 0])("renders nothing and does not throw for %s", async (uri) => {
+    await render(uri);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it.each([`https://user@cdn.kleros.link/ipfs/${CID}/terms.pdf`, `https://cdn.kleros.link@evil.example/ipfs/${CID}`])(
+    "shows %s as unverified text, not a link",
+    async (uri) => {
+      await render(uri);
+      expect(container.querySelector("a, [href]")).toBeNull();
+      expect(container.textContent).toContain("Attached file (link could not be verified: ");
+    }
+  );
+
+  it("does not throw on a browser without URL.canParse", async () => {
+    const original = Object.getOwnPropertyDescriptor(URL, "canParse");
+    Object.defineProperty(URL, "canParse", { value: undefined, configurable: true });
+    try {
+      await render(`https://cdn.kleros.link/ipfs/${CID}/terms.pdf`);
+      expect(container.querySelector("a, [href]")).toBeNull();
+      expect(container.textContent).toContain("could not be verified");
+    } finally {
+      delete (URL as { canParse?: unknown }).canParse;
+      if (original) Object.defineProperty(URL, "canParse", original);
+    }
+  });
 });
