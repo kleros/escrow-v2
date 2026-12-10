@@ -86,7 +86,7 @@ const MarkdownRenderer: React.FC<IMarkdownRenderer> = ({ content, className }) =
     };
   }, [handleExternalLink]);
 
-  if (!content || content.trim() === "") {
+  if (typeof content !== "string" || content.trim() === "") {
     return null;
   }
 

@@ -185,3 +185,83 @@ describe("MarkdownRenderer images", () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 });
+
+describe("MarkdownRenderer checked image size", () => {
+  it.each([
+    ["a gateway image", `![logo](${GATEWAY_URL})`, GATEWAY_URL],
+    ["an image from another host", `![logo](${EXTERNAL_URL})`, "blob:other"],
+    [
+      "an image that sets its own size",
+      `<img src="${EXTERNAL_URL}" alt="logo" width="4000" height="4000">`,
+      "blob:other",
+    ],
+  ])("bounds the width and height of %s whatever its metadata says", async (_name, content, checked) => {
+    mockedLoad.mockResolvedValue(checked);
+    await render(content);
+    const classes = container.querySelector("img")?.className.split(/\s+/) ?? [];
+    expect(classes).toEqual(expect.arrayContaining(["max-w-full", "max-h-[600px]", "object-contain"]));
+  });
+});
+
+describe("MarkdownRenderer content of any type", () => {
+  it.each([1, true, {}, [], 0])("renders nothing and does not throw for %s", async (content) => {
+    await act(async () => {
+      root.render(<MarkdownRenderer content={content as unknown as string} />);
+    });
+    expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("MarkdownRenderer images that are not safe to open", () => {
+  it.each([
+    ["a username and password", "https://user:pw@evil.example/a.png"],
+    ["a username only", "https://cdn.kleros.link@evil.example/a.png"],
+    ["over 2048 characters", `https://evil.example/${"a".repeat(2048)}.png`],
+    ["http", "http://evil.example/a.png"],
+  ])("neither loads nor offers to open an image source with %s", async (_name, src) => {
+    await render(`![x](${src})`);
+    expect(mockedLoad).not.toHaveBeenCalledWith(src, expect.anything());
+    expect(container.querySelector("button")).toBeNull();
+    expect(container.textContent).not.toContain("Image from");
+  });
+
+  it("does not throw on a browser without URL.canParse and leaves the image unchecked", async () => {
+    const original = Object.getOwnPropertyDescriptor(URL, "canParse");
+    Object.defineProperty(URL, "canParse", { value: undefined, configurable: true });
+    try {
+      await render(`![x](${EXTERNAL_URL})`);
+      expect(imgSources()).toEqual([]);
+      expect(mockedLoad).not.toHaveBeenCalledWith(EXTERNAL_URL, expect.anything());
+    } finally {
+      delete (URL as { canParse?: unknown }).canParse;
+      if (original) Object.defineProperty(URL, "canParse", original);
+    }
+  });
+});
+
+describe("MarkdownRenderer image source normalised by the navigation check", () => {
+  const src = "https://ipfs.attacker.io\\n.kleros.io/x.png";
+
+  it("checks and opens the same URL that the label names", async () => {
+    mockedLoad.mockResolvedValue(null);
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    await render(`<img src="${src}" alt="x">`);
+    const button = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.startsWith("Image from")
+    );
+    const host = button?.textContent?.replace("Image from ", "") ?? "";
+    expect(host).not.toBe("");
+    expect(mockedLoad).toHaveBeenCalledTimes(1);
+    expect(new URL(mockedLoad.mock.calls[0][0] as string).host).toBe(host);
+    await act(async () => {
+      button?.click();
+    });
+    const continueButton = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Continue");
+    await act(async () => {
+      continueButton?.click();
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(new URL(open.mock.calls[0][0] as string).host).toBe(host);
+    open.mockRestore();
+  });
+});
