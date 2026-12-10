@@ -4,6 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toGatewayUrl } from "utils/imageGuard";
+import { getAllowedAttachmentUrl } from "utils/urlValidation";
+
 import AttachedFile from "./AttachedFile";
 
 vi.mock("consts/index", () => ({ IPFS_GATEWAY: "https://cdn.kleros.link" }));
@@ -25,6 +28,12 @@ const render = async (extraDescriptionUri: unknown) => {
   });
 };
 
+const routedUrl = () => {
+  const href = container.querySelector("a")?.getAttribute("href") ?? "";
+  expect(href.startsWith("/attachment/?")).toBe(true);
+  return new URLSearchParams(href.slice("/attachment/?".length)).get("url");
+};
+
 beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -41,8 +50,7 @@ describe("AttachedFile", () => {
     "links %s to the attachment page",
     async (uri) => {
       await render(uri);
-      const href = container.querySelector("a")?.getAttribute("href");
-      expect(href).toBe(`/attachment/?url=${encodeURIComponent(`https://cdn.kleros.link/ipfs/${CID}/terms.pdf`)}`);
+      expect(routedUrl()).toBe(`https://cdn.kleros.link/ipfs/${CID}/terms.pdf`);
       expect(container.textContent).not.toContain("could not be verified");
     }
   );
@@ -74,12 +82,23 @@ describe("AttachedFile", () => {
     }
   });
 
-  it("does not throw on a value with a lone surrogate and links the validated URL", async () => {
+  it("does not throw on a value with a lone surrogate", async () => {
     await render(`ipfs://${CID}/\ud800`);
-    const href = container.querySelector("a")?.getAttribute("href") ?? "";
-    expect(href.startsWith("/attachment/?url=")).toBe(true);
-    expect(decodeURIComponent(href.slice("/attachment/?url=".length))).toBe(
-      new URL(`https://cdn.kleros.link/ipfs/${CID}/\ud800`).href
-    );
+    expect(routedUrl()).toBe(`https://cdn.kleros.link/ipfs/${CID}/\ufffd`);
+  });
+
+  it.each([
+    ["a percent-escaped path", `https://cdn.kleros.link/ipfs/${CID}/report%25252541.txt`],
+    [
+      "a path that grows past 2048 characters when normalised",
+      `https://cdn.kleros.link/ipfs/${CID}/${"é".repeat(400)}`,
+    ],
+  ])("routes %s so the attachment page runs the same check on the same input", async (_name, uri) => {
+    await render(uri);
+    const routed = routedUrl();
+    expect(routed).toBe(uri);
+    const pageResult = toGatewayUrl(getAllowedAttachmentUrl(routed ?? ""));
+    expect(pageResult).not.toBeNull();
+    expect(pageResult).toBe(toGatewayUrl(getAllowedAttachmentUrl(uri)));
   });
 });
