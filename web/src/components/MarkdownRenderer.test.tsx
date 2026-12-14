@@ -265,3 +265,42 @@ describe("MarkdownRenderer image source normalised by the navigation check", () 
     open.mockRestore();
   });
 });
+
+describe("MarkdownRenderer links and raw HTML", () => {
+  const link = () => container.querySelector("a") as HTMLAnchorElement;
+  const dispatch = (type: string, button: number) =>
+    act(async () => {
+      link().dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button }));
+    });
+
+  it.each(["[out](//evil.example/page)", '<a href="/\\evil.example/page">out</a>'])(
+    "warns before following a link to another host in %s",
+    async (content) => {
+      await render(content);
+      await dispatch("click", 0);
+      expect(document.body.textContent).toContain("External Link Warning");
+    }
+  );
+
+  it.each(["#/x", "/#/x", "/x", "./x"])("does not warn on the internal link %s", async (href) => {
+    await render(`[in](${href})`);
+    await dispatch("click", 0);
+    expect(document.body.textContent).not.toContain("External Link Warning");
+  });
+
+  it("warns on a middle click and ignores other auxiliary buttons", async () => {
+    await render("[out](https://evil.example/page)");
+    await dispatch("auxclick", 2);
+    expect(document.body.textContent).not.toContain("External Link Warning");
+    await dispatch("auxclick", 1);
+    expect(document.body.textContent).toContain("External Link Warning");
+  });
+
+  it("drops size attributes from raw HTML", async () => {
+    await render(
+      '<table height="40000000" width="9"><tbody><tr><td height="40000000">x</td></tr></tbody></table><hr size="9">'
+    );
+    expect(container.querySelector("td")).not.toBeNull();
+    expect(container.querySelector("[height], [width], [size]")).toBeNull();
+  });
+});

@@ -78,6 +78,7 @@ function png(b: Uint8Array): ImageInfo | null {
       frames = u32(b, i + 8);
     }
     if (isTag(b, i + 4, "IDAT")) break;
+    if (isTag(b, i + 4, "IEND")) return null;
     i += 12 + u32(b, i);
   }
   return { format: "png", width: u32(b, 16), height: u32(b, 20), frames: Math.max(1, frames) };
@@ -145,7 +146,12 @@ function gif(b: Uint8Array): ImageInfo | null {
       i = skipSubBlocks(i + 11 + (packed & 0x80 ? 3 << ((packed & 7) + 1) : 0));
     } else if (block === 0x21) {
       if (b[i + 1] === 0xf9 && b[i + 2] !== 4) return null;
-      if (b[i + 1] === 0xff && (b[i + 2] !== 11 || (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0)))
+      if (
+        b[i + 1] === 0xff &&
+        (b[i + 2] !== 11 ||
+          (i + 14 < b.length && b[i + 14] !== 3 && b[i + 14] !== 0) ||
+          (b[i + 14] === 3 && i + 18 < b.length && b[i + 18] !== 0))
+      )
         return null;
       i = skipSubBlocks(i + 2);
     } else break;
@@ -352,7 +358,8 @@ function isAllowedJpeg(b: Uint8Array, info: ImageInfo, limits: ImageLimits): boo
     if (b[i] === 0xff && b[i + 1] === 0xd8) {
       const image = add(i);
       if (!image) return false;
-      i = image.end;
+      // Step past the SOI only: an image can carry another JPEG inside one of its segments.
+      i += 2;
     } else i++;
   }
   let pixels = info.width * info.height;
