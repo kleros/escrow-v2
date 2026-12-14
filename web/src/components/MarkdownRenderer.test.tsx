@@ -185,3 +185,129 @@ describe("MarkdownRenderer images", () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 });
+
+describe("MarkdownRenderer checked image size", () => {
+  it.each([
+    ["a gateway image", `![logo](${GATEWAY_URL})`, GATEWAY_URL],
+    ["an image from another host", `![logo](${EXTERNAL_URL})`, "blob:other"],
+    [
+      "an image that sets its own size",
+      `<img src="${EXTERNAL_URL}" alt="logo" width="4000" height="4000">`,
+      "blob:other",
+    ],
+  ])("bounds the width and height of %s whatever its metadata says", async (_name, content, checked) => {
+    mockedLoad.mockResolvedValue(checked);
+    await render(content);
+    const classes = container.querySelector("img")?.className.split(/\s+/) ?? [];
+    expect(classes).toEqual(expect.arrayContaining(["max-w-full", "max-h-[600px]", "object-contain"]));
+  });
+});
+
+describe("MarkdownRenderer content of any type", () => {
+  it.each([1, true, {}, [], 0])("renders nothing and does not throw for %s", async (content) => {
+    await act(async () => {
+      root.render(<MarkdownRenderer content={content as unknown as string} />);
+    });
+    expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("MarkdownRenderer images that are not safe to open", () => {
+  it.each([
+    ["a username and password", "https://user:pw@evil.example/a.png"],
+    ["a username only", "https://cdn.kleros.link@evil.example/a.png"],
+    ["over 2048 characters", `https://evil.example/${"a".repeat(2048)}.png`],
+    ["http", "http://evil.example/a.png"],
+  ])("neither loads nor offers to open an image source with %s", async (_name, src) => {
+    await render(`![x](${src})`);
+    expect(mockedLoad).not.toHaveBeenCalledWith(src, expect.anything());
+    expect(container.querySelector("button")).toBeNull();
+    expect(container.textContent).not.toContain("Image from");
+  });
+
+  it("does not throw on a browser without URL.canParse and leaves the image unchecked", async () => {
+    const original = Object.getOwnPropertyDescriptor(URL, "canParse");
+    Object.defineProperty(URL, "canParse", { value: undefined, configurable: true });
+    try {
+      await render(`![x](${EXTERNAL_URL})`);
+      expect(imgSources()).toEqual([]);
+      expect(mockedLoad).not.toHaveBeenCalledWith(EXTERNAL_URL, expect.anything());
+    } finally {
+      delete (URL as { canParse?: unknown }).canParse;
+      if (original) Object.defineProperty(URL, "canParse", original);
+    }
+  });
+});
+
+describe("MarkdownRenderer image source normalised by the navigation check", () => {
+  const src = "https://ipfs.attacker.io\\n.kleros.io/x.png";
+
+  it("checks and opens the same URL that the label names", async () => {
+    mockedLoad.mockResolvedValue(null);
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    await render(`<img src="${src}" alt="x">`);
+    const button = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.startsWith("Image from")
+    );
+    const host = button?.textContent?.replace("Image from ", "") ?? "";
+    expect(host).not.toBe("");
+    expect(mockedLoad).toHaveBeenCalledTimes(1);
+    expect(new URL(mockedLoad.mock.calls[0][0] as string).host).toBe(host);
+    await act(async () => {
+      button?.click();
+    });
+    const continueButton = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === "Continue");
+    await act(async () => {
+      continueButton?.click();
+    });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(new URL(open.mock.calls[0][0] as string).host).toBe(host);
+    open.mockRestore();
+  });
+});
+
+describe("MarkdownRenderer links and raw HTML", () => {
+  const link = () => container.querySelector("a") as HTMLAnchorElement;
+  const dispatch = (type: string, button: number) =>
+    act(async () => {
+      link().dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button }));
+    });
+
+  it.each(["[out](//evil.example/page)", '<a href="/\\evil.example/page">out</a>'])(
+    "warns before following a link to another host in %s",
+    async (content) => {
+      await render(content);
+      await dispatch("click", 0);
+      expect(document.body.textContent).toContain("External Link Warning");
+    }
+  );
+
+  it.each(["#/x", "/#/x", "/x", "./x"])("does not warn on the internal link %s", async (href) => {
+    await render(`[in](${href})`);
+    await dispatch("click", 0);
+    expect(document.body.textContent).not.toContain("External Link Warning");
+  });
+
+  it("warns before following a link in content that arrives after mount", async () => {
+    await render("");
+    await render("[out](https://evil.example/page)");
+    await dispatch("click", 0);
+    expect(document.body.textContent).toContain("External Link Warning");
+  });
+
+  it("warns on a middle click and ignores other auxiliary buttons", async () => {
+    await render("[out](https://evil.example/page)");
+    await dispatch("auxclick", 2);
+    expect(document.body.textContent).not.toContain("External Link Warning");
+    await dispatch("auxclick", 1);
+    expect(document.body.textContent).toContain("External Link Warning");
+  });
+
+  it("drops size attributes from raw HTML", async () => {
+    await render(
+      '<table height="40000000" width="9"><tbody><tr><td height="40000000">x</td></tr></tbody></table><hr size="9">'
+    );
+    expect(container.querySelector("td")).not.toBeNull();
+    expect(container.querySelector("[height], [width], [size]")).toBeNull();
+  });
+});

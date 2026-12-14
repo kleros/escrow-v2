@@ -33,7 +33,7 @@ const AttachedFile: React.FC<IAttachedFile> = ({ extraDescriptionUri }) => {
   }
 
   return (
-    <Link className="flex gap-fluid-5-6" to={`/attachment/?url=${encodeURIComponent(url)}`}>
+    <Link className="flex gap-fluid-5-6" to={`/attachment/?${new URLSearchParams({ url })}`}>
       {attachmentContent}
     </Link>
   );
