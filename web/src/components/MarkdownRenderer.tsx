@@ -91,7 +91,8 @@ const MarkdownRenderer: React.FC<IMarkdownRenderer> = ({ content, className }) =
       container.removeEventListener("click", handleClick, true);
       container.removeEventListener("auxclick", handleAuxClick, true);
     };
-  }, [handleExternalLink]);
+    // content: the container only exists once there is content to render.
+  }, [handleExternalLink, content]);
 
   if (typeof content !== "string" || content.trim() === "") {
     return null;

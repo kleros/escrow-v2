@@ -288,6 +288,13 @@ describe("MarkdownRenderer links and raw HTML", () => {
     expect(document.body.textContent).not.toContain("External Link Warning");
   });
 
+  it("warns before following a link in content that arrives after mount", async () => {
+    await render("");
+    await render("[out](https://evil.example/page)");
+    await dispatch("click", 0);
+    expect(document.body.textContent).toContain("External Link Warning");
+  });
+
   it("warns on a middle click and ignores other auxiliary buttons", async () => {
     await render("[out](https://evil.example/page)");
     await dispatch("auxclick", 2);
