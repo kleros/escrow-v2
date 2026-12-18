@@ -6,6 +6,7 @@ import { formatETH, formatTokenAmount } from "utils/format";
 import { useIsList } from "context/IsListProvider";
 import { mapStatusToEnum } from "utils/mapStatusToEnum";
 import { isUndefined } from "utils/index";
+import { toDisplayTitle } from "utils/toDisplayTitle";
 
 import { useNavigateAndScrollTop } from "hooks/useNavigateAndScrollTop";
 import { useNativeTokenSymbol } from "hooks/useNativeTokenSymbol";
@@ -18,7 +19,7 @@ import TransactionInfo from "../TransactionInfo";
 import StatusBanner from "./StatusBanner";
 import Skeleton from "react-loading-skeleton";
 
-const TruncatedTitle = ({ text, maxLength }) => {
+const TruncatedTitle = ({ text, maxLength }: { text: string; maxLength: number }) => {
   const truncatedText = text.length <= maxLength ? text : text.slice(0, maxLength) + "…";
   return <h3 className="m-0 text-klerosUIComponentsPrimaryText font-semibold">{truncatedText}</h3>;
 };
@@ -45,7 +46,7 @@ const TransactionCard: React.FC<ITransactionCard> = ({
   const erc20TokenSymbol = tokenMetadata?.symbol;
   const tokenDecimals = tokenMetadata?.decimals;
   const assetSymbol = token ? erc20TokenSymbol : nativeTokenSymbol;
-  const title = transactionInfo?.title;
+  const title = toDisplayTitle(transactionInfo?.title);
   const navigateAndScrollTop = useNavigateAndScrollTop();
   const formattedAmount = token ? formatTokenAmount(amount, tokenDecimals) : formatETH(amount);
 
