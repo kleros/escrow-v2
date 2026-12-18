@@ -2,6 +2,8 @@ import { sanitizeUrl } from "@braintree/sanitize-url";
 
 import { IPFS_GATEWAY } from "consts/index";
 
+import { toGatewayUrl } from "./imageGuard";
+
 const BLANK_URL = "about:blank";
 const MAX_NAVIGATION_URL_CHARS = 2048;
 
@@ -59,4 +61,23 @@ export const getAllowedAttachmentUrl = (url: string) => {
   } catch {
     return undefined;
   }
+};
+
+/**
+ * Returns the gateway URL the attachment page previews, or null when the value must not be previewed.
+ *
+ * FileViewer's bundled document viewer calls decodeURI on this URL while rendering, with no error handling, so a
+ * URL it cannot decode would unmount the whole app. sanitize-url can produce such a URL from a valid one, for
+ * example by turning %25 into a bare %, so the check runs on the final string.
+ */
+export const getPreviewableAttachmentUrl = (url: string): string | null => {
+  const gatewayUrl = toGatewayUrl(getAllowedAttachmentUrl(url));
+  if (!gatewayUrl) return null;
+
+  try {
+    decodeURI(gatewayUrl);
+  } catch {
+    return null;
+  }
+  return gatewayUrl;
 };
