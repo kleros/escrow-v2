@@ -8,8 +8,7 @@ import Loader from "components/Loader";
 import ScrollTop from "components/ScrollTop";
 import UnverifiedLink from "components/UnverifiedLink";
 
-import { toGatewayUrl } from "utils/imageGuard";
-import { getAllowedAttachmentUrl } from "utils/urlValidation";
+import { getPreviewableAttachmentUrl } from "utils/urlValidation";
 
 import Header from "./Header";
 import clsx from "clsx";
@@ -20,7 +19,7 @@ const AttachmentDisplay: React.FC = () => {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const url = searchParams.get("url");
-  const safeUrl = url ? toGatewayUrl(getAllowedAttachmentUrl(url)) : null;
+  const safeUrl = url ? getPreviewableAttachmentUrl(url) : null;
 
   return (
     <div

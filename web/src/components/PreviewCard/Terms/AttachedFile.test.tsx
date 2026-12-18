@@ -4,8 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toGatewayUrl } from "utils/imageGuard";
-import { getAllowedAttachmentUrl } from "utils/urlValidation";
+import { getPreviewableAttachmentUrl } from "utils/urlValidation";
 
 import AttachedFile from "./AttachedFile";
 
@@ -69,6 +68,16 @@ describe("AttachedFile", () => {
     }
   );
 
+  // The attachment page cannot preview these, so the card must not link to it.
+  it.each([`https://cdn.kleros.link/ipfs/${CID}/100%.pdf`, `/ipfs/${CID}/a%25b.pdf`, `ipfs://${CID}/50%off/a.pdf`])(
+    "shows %s, which the file viewer cannot decode, as unverified text, not a link",
+    async (uri) => {
+      await render(uri);
+      expect(container.querySelector("a, [href]")).toBeNull();
+      expect(container.textContent).toContain("Attached file (link could not be verified: ");
+    }
+  );
+
   it("does not throw on a browser without URL.canParse", async () => {
     const original = Object.getOwnPropertyDescriptor(URL, "canParse");
     Object.defineProperty(URL, "canParse", { value: undefined, configurable: true });
@@ -97,8 +106,8 @@ describe("AttachedFile", () => {
     await render(uri);
     const routed = routedUrl();
     expect(routed).toBe(uri);
-    const pageResult = toGatewayUrl(getAllowedAttachmentUrl(routed ?? ""));
+    const pageResult = getPreviewableAttachmentUrl(routed ?? "");
     expect(pageResult).not.toBeNull();
-    expect(pageResult).toBe(toGatewayUrl(getAllowedAttachmentUrl(uri)));
+    expect(pageResult).toBe(getPreviewableAttachmentUrl(uri));
   });
 });
