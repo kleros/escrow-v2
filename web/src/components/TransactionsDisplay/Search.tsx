@@ -56,6 +56,8 @@ const Search: React.FC = () => {
         items={dropdownItems}
         defaultSelectedKey={decodedFilter.status ?? "all"}
         callback={(item) => handleStatusChange(item.itemValue)}
+        // The default width cuts off the end of the longest labels, which is what tells Buyer from Seller.
+        buttonClassName="w-85"
       />
       <div className="flex flex-wrap gap-2 w-full mb-1.5 z-0">
         <Searchbar
