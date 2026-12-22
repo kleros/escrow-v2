@@ -58,7 +58,10 @@ const AmountField: React.FC<IAmountField> = ({ amountProposed, setAmountProposed
       aria-label="Amount"
       className="w-full mb-fluid-64-36"
       value={amountProposed}
-      onChange={(value) => setAmountProposed(value.toString())}
+      // BigNumberField reports NaN while the text holds no number yet, such as "." on the way to ".5".
+      // Store "" rather than "NaN", which parseUnits rejects during render, or "0", which replaces a "." typed over
+      // a non-zero amount.
+      onChange={(value) => setAmountProposed(value.isNaN() ? "" : value.toString())}
       placeholder="0"
       variant={error ? "error" : undefined}
       message={error}
