@@ -1,7 +1,7 @@
 import { IPFS_GATEWAY } from "consts/index";
 
 //CID shape check for CIDv0 and CIDv1 in base32 (the standard's default encoding).
-const CID_REGEX = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,})([/?#]|$)/;
+const CID_REGEX = /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,199})([/?#]|$)/;
 
 //Strips the common IPFS URI prefixes, leaving only the CID or CID/path.
 const toIpfsPath = (uri: string) =>
