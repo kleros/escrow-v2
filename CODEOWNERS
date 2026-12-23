@@ -1,7 +1,0 @@
-# Default
-*                          @kleros/maintainers-escrow-v2-frontend
-contracts                  @jaybuidl
-
-# Owned by everyone
-yarn.lock                  @kleros/devs
-.gitignore                 @kleros/devs
