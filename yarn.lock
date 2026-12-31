@@ -5704,7 +5704,7 @@ __metadata:
     "@graphql-codegen/client-preset": "npm:^4.6.2"
     "@kleros/kleros-app": "npm:^3.0.1"
     "@kleros/kleros-v2-contracts": "npm:^0.10.0"
-    "@kleros/ui-components-library": "npm:^3.11.0"
+    "@kleros/ui-components-library": "npm:^3.11.1"
     "@mdxeditor/editor": "npm:^3.45.0"
     "@reown/appkit": "npm:^1.6.6"
     "@reown/appkit-adapter-wagmi": "npm:^1.6.6"
@@ -5795,9 +5795,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kleros/ui-components-library@npm:^3.11.0":
-  version: 3.11.0
-  resolution: "@kleros/ui-components-library@npm:3.11.0"
+"@kleros/ui-components-library@npm:^3.11.1":
+  version: 3.11.1
+  resolution: "@kleros/ui-components-library@npm:3.11.1"
   dependencies:
     "@cyntler/react-doc-viewer": "npm:^1.17.0"
     "@internationalized/date": "npm:^3.7.0"
@@ -5820,7 +5820,7 @@ __metadata:
     react-dom: ^18.0.0
     react-is: ^18.0.0
     tailwindcss: ^4.0.11
-  checksum: 10/08ce52d9428715ec22a8094c29d95f2626513d5e0a8ac3296fad778f6763b5234a868f1fb4746f2360789b833ca3813089f4422181cc63d52a456500a66af8f0
+  checksum: 10/12a96be1b0a9d6f1fd17356a13d4c482f7902e701d0532aa9885a2f58baa067f2ea5c333a6865b314078595a92dd02768ee1968f436aa1d3dd7ec18f53e7d7d8
   languageName: node
   linkType: hard
 
