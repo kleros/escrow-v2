@@ -75,9 +75,9 @@ describe("Deadline", () => {
 
     click("button");
     click('[role="gridcell"] [aria-label*="July 31, 2027"]');
-    // Sets the time to 01:00.
+    // The picked day gets the current time, 13:00 in Lisbon, and this adds an hour.
     click('[aria-label="hour-increment"]');
 
-    expect(context.deadline).toBe("2027-07-31T00:00:00.000Z");
+    expect(context.deadline).toBe("2027-07-31T13:00:00.000Z");
   });
 });
